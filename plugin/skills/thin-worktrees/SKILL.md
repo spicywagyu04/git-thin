@@ -48,7 +48,7 @@ Removal refuses if there are uncommitted, untracked, or ignored files. Show the 
 
 Errors are in the `error` field of the JSON output, with exit code 2.
 
-- **`git: 'thin' is not a git command`.** The executable is not installed. Offer to run `cargo install --locked --git https://github.com/spicywagyu04/sailfish git-thin`, which needs Rust 1.89 or later.
+- **`git: 'thin' is not a git command`.** The executable is not installed. Offer to run `cargo install --locked --git https://github.com/spicywagyu04/git-thin git-thin`, which needs Rust 1.89 or later.
 - **Uncommitted changes in the source.** Ask the user what to do. Do not commit or stash their work yourself.
 - **Another operation is running.** Wait a moment and run the same command again.
 - **`Operation not permitted` in a sandbox.** The command writes to the repository's `.git` directory and next to the repository. Request approval to run it outside the sandbox.

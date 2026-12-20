@@ -2,7 +2,7 @@
   "name": "git-thin",
   "description": "Give coding agents isolated Git worktrees that share unchanged file data on disk",
   "author": { "name": "git-thin contributors" },
-  "repository": "https://github.com/spicywagyu04/sailfish",
+  "repository": "https://github.com/spicywagyu04/git-thin",
   "license": "MIT",
   "keywords": ["git", "worktree", "copy-on-write", "apfs"],
   "userConfig": {

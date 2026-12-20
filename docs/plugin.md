@@ -7,7 +7,7 @@ The plugin in `plugin/` lets Claude Code and Codex create thin worktrees without
 - The `git-thin` executable, on `PATH` or in Cargo's binary directory. The plugin does not include it. Until a release exists, build it with Rust 1.89 or later:
 
   ```sh
-  cargo install --locked --git https://github.com/spicywagyu04/sailfish git-thin
+  cargo install --locked --git https://github.com/spicywagyu04/git-thin git-thin
   ```
 
 - Python 3.9 or later as `python3`, for the Claude Code hooks.
@@ -40,7 +40,7 @@ Claude Code keeps the worktrees of finished subagents. List them with `git thin 
 
 By default the hook fails and shows the reason. It does not fall back to a full checkout, because Claude Code hides messages from hooks that succeed and you would not know that the files were copied.
 
-To get an ordinary `git worktree` instead, turn on `fallback_to_git` in `/plugin configure git-thin@sailfish`. Consider it if you often start agents with uncommitted changes, or work in repositories that use submodules or Git LFS.
+To get an ordinary `git worktree` instead, turn on `fallback_to_git` in `/plugin configure git-thin@git-thin`. Consider it if you often start agents with uncommitted changes, or work in repositories that use submodules or Git LFS.
 
 To use the plugin in one repository only, install it with `--scope local`.
 

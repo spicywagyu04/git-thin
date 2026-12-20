@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-INSTALL = "cargo install --locked --git https://github.com/spicywagyu04/sailfish git-thin"
+INSTALL = "cargo install --locked --git https://github.com/spicywagyu04/git-thin git-thin"
 BUSY = "another git-thin operation is running"
 # Shorter than the hook timeout in hooks.json, which would kill a creation midway.
 BUSY_WAIT_SECONDS = 900

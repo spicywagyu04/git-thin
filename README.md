@@ -71,15 +71,15 @@ This repository is also a plugin for Claude Code and Codex. The plugin teaches t
 Claude Code:
 
 ```sh
-claude plugin marketplace add spicywagyu04/sailfish
-claude plugin install git-thin@sailfish
+claude plugin marketplace add spicywagyu04/git-thin
+claude plugin install git-thin@git-thin
 ```
 
 Codex:
 
 ```sh
-codex plugin marketplace add spicywagyu04/sailfish
-codex plugin add git-thin@sailfish
+codex plugin marketplace add spicywagyu04/git-thin
+codex plugin add git-thin@git-thin
 ```
 
 Read [the plugin guide](docs/plugin.md) for what changes in Claude Code, the Codex sandbox settings, and current limits.

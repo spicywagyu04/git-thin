@@ -1,5 +1,5 @@
 {
-  "name": "sailfish",
+  "name": "git-thin",
   "owner": { "name": "git-thin contributors" },
   "description": "Copy-on-write Git worktrees for coding agents",
   "plugins": [
