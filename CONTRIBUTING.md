@@ -9,6 +9,7 @@ cargo test --locked --all-targets --all-features -- --show-output
 cargo test --locked --all-targets -- --show-output
 cargo build --locked --release
 python3 scripts/production_smoke.py target/release/git-thin --require-native
+python3 scripts/test_plugin.py target/release/git-thin
 ```
 
 Run integration tests on real Git repositories. Do not replace filesystem behavior with a mock and present the result as APFS validation. When a host cannot clone, distinguish unavailable capability from a passed cloning test. macOS CI exercises the native backend; a local Linux run alone cannot establish macOS correctness.
@@ -53,6 +54,11 @@ Set `TMPDIR`, `GIT_THIN_CROSS_VOLUME_ROOT`, and `GIT_THIN_EXHAUSTION_ROOT`
 before that command. All three must identify different filesystems. Use
 `--filesystem btrfs` for the Linux native lane. The validator does not provision
 or fill disks; the CI workflow provides a concrete disposable-image recipe.
+
+`scripts/test_plugin.py` runs the [agent plugin](docs/plugin.md) hooks against a
+real binary and needs a filesystem with native cloning. After you change files in
+`plugin/` or `.claude-plugin/`, also run `claude plugin validate .` and
+`claude plugin validate plugin`.
 
 For changes to creation or cleanup, cover both success and partial failure. Useful cases include independent edits and staging, source edits during cloning, interrupted creation, disk exhaustion, unsupported filesystems, cross-volume destinations, and refusing to discard work. Recovery tests must prove that existing paths and branches survive.
 

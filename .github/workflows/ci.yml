@@ -109,6 +109,8 @@ jobs:
         run: |
           cargo build --locked --release
           python3 scripts/production_smoke.py target/release/git-thin --require-native > "$RUNNER_TEMP/evidence/production-smoke.json"
+      - name: Agent plugin hooks
+        run: python3 scripts/test_plugin.py target/release/git-thin
       - name: Benchmark harness smoke, both layouts and methods
         run: |
           python3 scripts/benchmark_matrix.py "$TMPDIR" --output-dir "$RUNNER_TEMP/evidence" --git-thin "$(pwd)/target/release/git-thin" --build-features production --bytes 1048576 --edit-bytes 4096 --worktrees 2 --repetitions 1 --reserve-bytes 16777216 --run > "$RUNNER_TEMP/evidence/smoke-summary.json"
@@ -170,6 +172,8 @@ jobs:
           cargo build --locked --release
           python3 scripts/production_smoke.py target/release/git-thin --require-native > "$RUNNER_TEMP/evidence/production-smoke.json"
           python3 scripts/benchmark_matrix.py "$TMPDIR" --output-dir "$RUNNER_TEMP/evidence" --git-thin "$(pwd)/target/release/git-thin" --build-features production --bytes 1048576 --small-file-bytes 1024 --edit-bytes 4096 --worktrees 2 --repetitions 1 --reserve-bytes 16777216 --run > "$RUNNER_TEMP/evidence/smoke-summary.json"
+      - name: Agent plugin hooks
+        run: python3 scripts/test_plugin.py target/release/git-thin
       - name: Unmount only the disposable test images
         if: always()
         shell: bash
