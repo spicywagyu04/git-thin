@@ -64,6 +64,26 @@ Routine removal refuses uncommitted, untracked, and ignored work. Branches and c
 
 If a checkout has detached `HEAD` commits that no local branch retains, create a branch at `HEAD` before removing it. This prevents cleanup from leaving those commits without a local branch reference.
 
+## Use with coding agents
+
+This repository is also a plugin for Claude Code and Codex. The plugin teaches the agent to use `git thin`. In Claude Code it also creates the worktrees for `claude --worktree` and isolated subagents. Install the `git-thin` executable first, then the plugin.
+
+Claude Code:
+
+```sh
+claude plugin marketplace add spicywagyu04/git-thin
+claude plugin install git-thin@git-thin
+```
+
+Codex:
+
+```sh
+codex plugin marketplace add spicywagyu04/git-thin
+codex plugin add git-thin@git-thin
+```
+
+Read [the plugin guide](docs/plugin.md) for what changes in Claude Code, the Codex sandbox settings, and current limits.
+
 ## Supported configurations
 
 | Configuration | Behavior |

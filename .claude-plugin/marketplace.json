@@ -1,0 +1,12 @@
+{
+  "name": "git-thin",
+  "owner": { "name": "git-thin contributors" },
+  "description": "Copy-on-write Git worktrees for coding agents",
+  "plugins": [
+    {
+      "name": "git-thin",
+      "source": "./plugin",
+      "description": "Give coding agents isolated Git worktrees that share unchanged file data on disk"
+    }
+  ]
+}

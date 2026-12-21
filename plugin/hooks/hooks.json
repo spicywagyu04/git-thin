@@ -1,0 +1,27 @@
+{
+  "description": "Create and remove Claude Code worktrees with git-thin",
+  "hooks": {
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree.py\"",
+            "timeout": 1800
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree.py\"",
+            "timeout": 1800
+          }
+        ]
+      }
+    ]
+  }
+}
