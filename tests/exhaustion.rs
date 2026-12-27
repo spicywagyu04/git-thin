@@ -235,9 +235,12 @@ fn wait_for_child(child: &mut ChildGuard) -> Output {
 fn fill_metadata_until_enospc(directory: &Path) -> Result<usize, String> {
     // Btrfs may reserve metadata space separately from file data. Exhaust actual
     // inode creation too, within a bounded directory owned by this test. Empty
-    // files do not increase the existing 256 MiB written-data cap.
+    // files do not increase the existing 256 MiB written-data cap. Btrfs stores
+    // each name three times in metadata, so long names fill it with fewer files.
+    // A 128 MiB volume took 61,000 to 116,000 short names, depending on how much
+    // space Btrfs gave metadata, but at most 37,000 of these.
     for number in 0..65_536 {
-        match File::create_new(directory.join(format!("inode-{number}"))) {
+        match File::create_new(directory.join(format!("inode-{number:0240}"))) {
             Ok(file) => drop(file),
             Err(error) if is_enospc(&error) => return Ok(number),
             Err(error) => return Err(format!("metadata fill failed without ENOSPC: {error}")),
