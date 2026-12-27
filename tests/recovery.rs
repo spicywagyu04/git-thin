@@ -150,6 +150,21 @@ impl Fixture {
         serde_json::from_slice(&fs::read(&self.metadata_file).unwrap()).unwrap()
     }
 
+    fn publish(&self) {
+        git_thin::backend::rename_directory_noreplace(
+            &self.metadata.staging_path,
+            &self.metadata.path,
+        )
+        .unwrap();
+    }
+
+    /// Record a device number that the mounted filesystem no longer has, as
+    /// after a restart or a remount.
+    fn renumber_device(&mut self) {
+        self.metadata.device = self.metadata.device.wrapping_add(1);
+        self.save();
+    }
+
     fn assert_branch_preserved(&self, expected: &str) {
         assert_eq!(git(&self.source, &["rev-parse", "agent/fixture"]), expected);
     }
@@ -269,6 +284,114 @@ fn recovery_refuses_changed_directory_identity() {
     assert!(fixture.metadata_file.exists());
     assert!(fixture.active_path.join(".git").exists());
     fixture.assert_branch_preserved(&fixture.metadata.creation_commit);
+}
+
+#[test]
+fn renumbered_devices_do_not_block_ready_worktrees() {
+    let mut fixture = Fixture::new("publishing", false);
+    fixture.publish();
+    success(fixture.thin(&["recover"]));
+    fixture.metadata = fixture.record();
+    assert_eq!(fixture.metadata.state, "ready");
+    fixture.renumber_device();
+    let path = text(&fixture.metadata.path);
+    success(fixture.thin(&["check", path]));
+    success(fixture.thin(&["status", path]));
+    success(fixture.thin(&["scope", "add", path, "future/"]));
+    success(fixture.thin(&["remove", path, "--dry-run"]));
+    success(fixture.thin(&["remove", path]));
+    assert!(!fixture.metadata.path.exists());
+    fixture.assert_branch_preserved(&fixture.metadata.creation_commit);
+    fixture.assert_only_source_registered();
+}
+
+#[test]
+fn renumbered_devices_do_not_block_recovery() {
+    for stage in ["reserved", "partial", "published", "removing"] {
+        let mut fixture = Fixture::new(
+            if stage == "published" || stage == "removing" {
+                "publishing"
+            } else {
+                "creating"
+            },
+            stage == "reserved" || stage == "partial",
+        );
+        match stage {
+            "reserved" => {
+                git(
+                    &fixture.source,
+                    &["worktree", "remove", "--force", text(&fixture.active_path)],
+                );
+                fs::create_dir(&fixture.active_path).unwrap();
+                let reserved = fs::symlink_metadata(&fixture.active_path).unwrap();
+                fixture.metadata.inode = reserved.ino();
+            }
+            "published" => fixture.publish(),
+            "removing" => {
+                fixture.publish();
+                success(fixture.thin(&["recover"]));
+                fixture.metadata.state = "removing".into();
+            }
+            _ => {}
+        }
+        fixture.renumber_device();
+        success(fixture.thin(&["recover", "--dry-run"]));
+        success(fixture.thin(&["recover"]));
+        if stage == "published" {
+            assert_eq!(fixture.record().state, "ready");
+            success(fixture.thin(&["check", text(&fixture.metadata.path)]));
+        } else {
+            assert!(!fixture.active_path.exists(), "{stage}");
+            assert!(!fixture.metadata.path.exists(), "{stage}");
+            assert!(!fixture.metadata_file.exists(), "{stage}");
+            fixture.assert_only_source_registered();
+        }
+        fixture.assert_branch_preserved(&fixture.metadata.creation_commit);
+    }
+}
+
+#[test]
+fn renumbered_devices_do_not_admit_directories_from_other_operations() {
+    // Another filesystem can reuse an inode number. These worktrees belong to
+    // the repository, but their registrations do not carry the operation ID.
+    for state in ["ready", "removing"] {
+        let mut fixture = Fixture::new(state, false);
+        fixture.renumber_device();
+        let before = snapshot(&fixture);
+        let path = text(&fixture.metadata.path);
+        let commands = if state == "ready" {
+            [vec!["check", path], vec!["remove", path]]
+        } else {
+            [vec!["recover", "--dry-run"], vec!["recover"]]
+        };
+        for args in commands {
+            let output = fixture.thin(&args);
+            assert_eq!(output.status.code(), Some(2), "{}", diagnostic(&output));
+            assert!(diagnostic(&output).contains("identity changed"));
+            assert_eq!(snapshot(&fixture), before);
+        }
+    }
+}
+
+#[test]
+fn renumbered_devices_do_not_hide_moved_removals() {
+    let mut fixture = Fixture::new("publishing", false);
+    let moved = fixture.active_path.with_file_name("moved-after-restart");
+    git(
+        &fixture.source,
+        &["worktree", "move", text(&fixture.active_path), text(&moved)],
+    );
+    git(&moved, &["branch", "-m", "agent/renamed"]);
+    fixture.active_path = moved;
+    fixture.metadata.state = "removing".into();
+    fixture.renumber_device();
+    let before = snapshot(&fixture);
+    for args in [vec!["recover", "--dry-run"], vec!["recover"]] {
+        let output = fixture.thin(&args);
+        assert_eq!(output.status.code(), Some(2), "{}", diagnostic(&output));
+        assert!(diagnostic(&output).contains("moved or is orphaned"));
+        assert_eq!(snapshot(&fixture), before);
+    }
 }
 
 #[test]

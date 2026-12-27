@@ -149,9 +149,31 @@ fn inspect_path(path: &Path) -> Result<Option<fs::Metadata>, String> {
 fn exists(path: &Path) -> Result<bool, String> {
     Ok(inspect_path(path)?.is_some())
 }
+/// A directory keeps its inode number, but the system can give its filesystem a
+/// new device number at every mount. Inode numbers repeat across filesystems, so
+/// a directory on a renumbered device must also carry the operation ID.
 fn owns(meta: &Metadata, path: &Path) -> Result<bool, String> {
-    Ok(inspect_path(path)?
-        .is_some_and(|m| m.is_dir() && m.dev() == meta.device && m.ino() == meta.inode))
+    let Some(found) = inspect_path(path)? else {
+        return Ok(false);
+    };
+    if !found.is_dir() || found.ino() != meta.inode {
+        return Ok(false);
+    }
+    Ok(found.dev() == meta.device
+        || path == meta.staging_path
+        || registration_has_operation_id(meta, path)?)
+}
+/// Git names a linked worktree's metadata directory after the staging directory
+/// and keeps that name when the worktree moves.
+fn registration_has_operation_id(meta: &Metadata, path: &Path) -> Result<bool, String> {
+    let link = path.join(".git");
+    if !inspect_path(&link)?.is_some_and(|m| m.is_file()) {
+        return Ok(false);
+    }
+    let link = fs::read(&link).map_err(|e| format!("cannot read {link:?}: {e}"))?;
+    Ok(link
+        .trim_ascii_end()
+        .ends_with(format!("git-thin-{}", meta.id).as_bytes()))
 }
 fn assert_registered(repo: &Repo, meta: &Metadata, path: &Path) -> Result<(), String> {
     if !owns(meta, path)? {

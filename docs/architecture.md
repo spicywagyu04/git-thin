@@ -18,6 +18,8 @@ The staging worktree is moved into its final destination after verification usin
 
 Tool metadata lives in the repository's Git metadata area, outside tracked source files. It records a schema version, stable worktree identity, creation commit, filesystem backend, editing scope, and operation state. The creation commit is never silently replaced after a branch switch or rebase.
 
+A worktree's identity is its directory inode number. The recorded device number is only a shortcut, because the system can renumber a filesystem at every mount. When the device number differs, the directory must also carry the operation ID, either as the staging path or in the name of its Git worktree registration. Anything else at that path is treated as a replacement and left alone.
+
 A repository-wide lock serializes git-thin creation, removal, scope updates, and recovery. This is advisory coordination between tool instances; it does not prevent a user from modifying the repository with another program.
 
 Operations persist enough ownership information for recovery. The important rule is conservative cleanup: an interrupted operation must not delete a preexisting directory or branch. If ownership or current state cannot be established, recovery retains the resource and reports the ambiguity. Recovery preserves branches, including an unused branch created by the failed operation. Ordinary removal preserves branches and commits and refuses uncommitted, untracked, or ignored files. It also refuses a `HEAD` commit unreachable from any local branch; create a branch to retain detached commits before cleanup.
